@@ -1,6 +1,6 @@
 ---
 name: creating-backstage-catalog-provider
-description: Use when building a catalog backend module that ingests entities from an external source (e.g. Azure DevOps, internal API, JSON file). Covers both the normal EntityProvider and the IncrementalEntityProvider for large-volume sources, plus module wiring via catalogProcessingExtensionPoint or incrementalIngestionProvidersExtensionPoint. Triggers on phrases like "catalog provider", "ingest entities from X", "import entities from <source>", or "incremental ingestion".
+description: Use when building a catalog backend module that ingests entities from an external source (e.g. Azure DevOps, internal API, JSON file). DEFAULT is a normal EntityProvider (small/medium volume) — only use IncrementalEntityProvider for large-volume (10k+) paginated sources. Triggers on phrases like "catalog provider", "ingest entities from X", "import entities from <source>", or "incremental ingestion".
 ---
 
 # Creating a Backstage Catalog Provider
@@ -10,6 +10,12 @@ description: Use when building a catalog backend module that ingests entities fr
 - Building a module that ingests catalog entities from an external source (Azure DevOps, GitHub topic search, internal asset registry, JSON file, etc.)
 - Editing an existing `catalog-backend-module-*` plugin
 - The ingestion runs periodically (provider model) — for one-shot processing of an entity definition file, write a `CatalogProcessor` instead
+
+## Defaults
+
+- **Entity count < 500 → normal `EntityProvider`.** Full-set refresh, simple to implement, no extra dependencies.
+- **Entity count > 10,000 or paginated source → `IncrementalEntityProvider`.** Batched ingestion with cursor persistence. Requires adopters to also install the incremental ingestion framework module.
+- **In between or unknown → start with normal.** Migrating to incremental later is mechanical — same fetch logic, different wiring.
 
 ## What you build
 
