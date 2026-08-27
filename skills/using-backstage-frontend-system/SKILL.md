@@ -1,9 +1,18 @@
 ---
 name: using-backstage-frontend-system
-description: Use when defining or authoring extensions for a Backstage frontend plugin in the new frontend system. Covers createFrontendPlugin, route refs from @backstage/frontend-plugin-api, ApiBlueprint, PageBlueprint, SubPageBlueprint, and hook usage. Triggers on imports from @backstage/frontend-plugin-api or when writing src/plugin.tsx, src/routes.ts, src/apis.ts, src/extensions.tsx.
+description: Use when defining or authoring extensions for a Backstage frontend plugin in the new frontend system. Covers createFrontendPlugin, route refs, PageBlueprint, SubPageBlueprint, and hook-based API calls. DEFAULT for backend calls is a data hook (useAsync + fetchApi) — NOT ApiBlueprint. Only use ApiBlueprint for open-source plugins needing swappable implementations. Triggers on imports from @backstage/frontend-plugin-api or when writing src/plugin.tsx, src/routes.ts, src/apis.ts, src/extensions.tsx.
 ---
 
 # Backstage New Frontend System (NFS) Patterns
+
+## Defaults
+
+Before designing or implementing API access, apply these defaults:
+
+- **Calling a backend endpoint → data hook.** Wrap `useAsync`/`useAsyncFn` around `fetchApi.fetch` directly in a hook. No client class, no `createApiRef`, no `ApiBlueprint`, no extra file. This is the right choice for almost every plugin.
+- **`ApiBlueprint` → only for open-source plugins** where adopters need to swap the implementation via `createFrontendModule`. If the plugin is internal or the API surface doesn't need to be overridable, do not use `ApiBlueprint`.
+
+If you are in a brainstorming or design phase and considering `ApiBlueprint`, stop and ask: "Will external adopters need to replace this implementation?" If no → use a data hook.
 
 ## When to use this skill
 
@@ -19,8 +28,8 @@ description: Use when defining or authoring extensions for a Backstage frontend 
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
 | The plugin itself                                   | `createFrontendPlugin({ pluginId, ..., extensions })`                                                  | references/plugin-definition.md |
 | Route refs                                          | `createRouteRef`, `createSubRouteRef`, `createExternalRouteRef` from `@backstage/frontend-plugin-api`  | references/route-refs.md        |
-| Calling a backend endpoint (default)                | A data hook wrapping `useAsync` / `useAsyncFn` around `fetchApi.fetch` — no client class, no extension | references/api-extensions.md    |
-| Exposing an extensible API on an open-source plugin | `ApiBlueprint.make({ params })`                                                                        | references/api-extensions.md    |
+| **Calling a backend endpoint (use this)**           | A data hook wrapping `useAsync` / `useAsyncFn` around `fetchApi.fetch` — no client class, no extension | references/api-extensions.md    |
+| Exposing an extensible API (open-source plugins only) | `ApiBlueprint.make({ params })` — only when adopters need swappable implementations                  | references/api-extensions.md    |
 | A page (single route)                               | `PageBlueprint.make({ params: { path, routeRef, title, icon, loader } })`                              | references/page-extensions.md   |
 | A page with tabs                                    | `PageBlueprint` (no loader) + `SubPageBlueprint`s                                                      | references/sub-pages.md         |
 | Reading APIs in components                          | `useApi(apiRef)`, `useRouteRef(routeRef)` from `@backstage/frontend-plugin-api`                        | references/hooks.md             |
