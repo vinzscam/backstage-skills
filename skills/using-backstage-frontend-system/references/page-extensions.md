@@ -9,12 +9,15 @@ Pages are extensions that bind a route ref to a component. The framework handles
 ```tsx
 // src/extensions.tsx
 import { PageBlueprint } from '@backstage/frontend-plugin-api';
+import { RiToolsLine } from '@remixicon/react';
 import { rootRouteRef } from './routes';
 
 export const myPage = PageBlueprint.make({
   params: {
     path: '/my-plugin',
     routeRef: rootRouteRef,
+    title: 'My Plugin',
+    icon: <RiToolsLine />,
     loader: () => import('./components/MyPage').then(m => <m.MyPage />),
   },
 });
@@ -35,7 +38,7 @@ export function MyPage() {
 
 The framework's `PageLayout` automatically renders `PluginHeader` from the plugin's `title` and `icon`. The page component should not include `Page`, `Header`, or `PageWithHeader` from `@backstage/core-components` — those are old-system constructs. Use `Container` from `@backstage/ui` as the outermost wrapper for page content — it provides proper spacing and max-width constraints.
 
-`PageBlueprint` inherits the plugin's `title` and `icon` by default — only set them explicitly when the page should display something different. The same values are used for the sidebar navigation entry, so no separate registration is needed.
+Always set `title` and `icon` directly on the `PageBlueprint` params — they are required for the sidebar navigation entry to appear. Although `createFrontendPlugin` also accepts `title` and `icon`, those values do not propagate to the page's sidebar nav item.
 
 ### Page with subtitle / custom actions
 

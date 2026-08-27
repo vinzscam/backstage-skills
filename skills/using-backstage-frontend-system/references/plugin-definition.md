@@ -33,7 +33,7 @@ export default createFrontendPlugin({
 Key points:
 
 - `pluginId` is required and is the public identifier other plugins use for route binding (e.g. `my-plugin.root`).
-- `title` and `icon` set defaults that propagate to extensions like `PageBlueprint` if those extensions don't override them.
+- `title` and `icon` set the plugin's display name and icon for the `PluginHeader`. However, for `PageBlueprint` sidebar nav items, always set `title` and `icon` directly on the `PageBlueprint` params — they do not propagate from the plugin.
 - `routes` map names → route refs the plugin owns (referenced from outside as `<pluginId>.<routeName>`).
 - `externalRoutes` map names → external route refs the plugin consumes (apps can override the binding via `bindRoutes`).
 - `extensions` is the flat list of every extension this plugin contributes — APIs, pages, sub-pages, nav items, etc.
@@ -73,7 +73,7 @@ export default createFrontendPlugin({
 });
 ```
 
-This icon propagates to `PageBlueprint`, `PluginHeader`, and the sidebar navigation entry — Remix icons and MUI icons both work in all of these.
+Remix icons and MUI icons both work for the plugin icon, `PageBlueprint`, and `PluginHeader`. Note that the plugin-level icon does not propagate to the sidebar nav item — always set `icon` directly on the `PageBlueprint`.
 
 ## Post-scaffold usage
 

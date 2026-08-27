@@ -21,7 +21,7 @@ description: Use when defining or authoring extensions for a Backstage frontend 
 | Route refs                                          | `createRouteRef`, `createSubRouteRef`, `createExternalRouteRef` from `@backstage/frontend-plugin-api`  | references/route-refs.md        |
 | Calling a backend endpoint (default)                | A data hook wrapping `useAsync` / `useAsyncFn` around `fetchApi.fetch` — no client class, no extension | references/api-extensions.md    |
 | Exposing an extensible API on an open-source plugin | `ApiBlueprint.make({ params })`                                                                        | references/api-extensions.md    |
-| A page (single route)                               | `PageBlueprint.make({ params: { path, routeRef, loader } })`                                           | references/page-extensions.md   |
+| A page (single route)                               | `PageBlueprint.make({ params: { path, routeRef, title, icon, loader } })`                              | references/page-extensions.md   |
 | A page with tabs                                    | `PageBlueprint` (no loader) + `SubPageBlueprint`s                                                      | references/sub-pages.md         |
 | Reading APIs in components                          | `useApi(apiRef)`, `useRouteRef(routeRef)` from `@backstage/frontend-plugin-api`                        | references/hooks.md             |
 
