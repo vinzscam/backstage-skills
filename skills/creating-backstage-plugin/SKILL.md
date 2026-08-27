@@ -171,9 +171,20 @@ After patterns are applied, offer additional patterns the user didn't request in
 
 > "Plugin scaffolded with <X, Y> wired up. Want to add anything else? (permissions, custom API, route, tests, …)"
 
-If the user picks more, repeat step 5 for those skills.
+If the user picks more, repeat step 5 for those skills. The README (step 7) should reflect whatever was added.
 
-### 7. Hand-off
+### 7. Update the README
+
+Replace the scaffold stub in `plugins/<id>/README.md` with useful documentation:
+
+- **Description** — what the plugin/module does, in 1-2 sentences.
+- **Installation** — how to add the package to the Backstage app (e.g. adding the module to the backend, or the plugin to the app).
+- **Configuration** — if the plugin reads `app-config.yaml`, show an example config block with the available options documented.
+- **Usage** — any additional context an adopter needs (e.g. how to interact with the feature, what entities or kinds it affects).
+
+Keep it concise — a short, practical README is better than a long one nobody reads.
+
+### 8. Hand-off
 
 Print a final summary:
 
