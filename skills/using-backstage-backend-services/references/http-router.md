@@ -65,13 +65,37 @@ Key points:
 - Express version: 4.x (Backstage 1.50). Standard Express middleware works as-is.
 - Use `express-promise-router` (preferred over `express.Router()`) so async route handlers' rejected promises propagate to the error middleware automatically. The default scaffold already uses it.
 - `httpRouter.use(router)` is the only hook — there's no per-method shorthand. Build a normal router and pass it in.
-- All routes by default require a Backstage user or service token. To make a route public, use `httpRouter.addAuthPolicy({ path, allow })`:
+- **All routes require authentication by default** — Backstage's auth system protects every endpoint automatically. The frontend's `fetchApi` includes the user's token, so authenticated calls work out of the box. Most plugins need no auth configuration at all.
+
+### Auth policies
+
+`httpRouter.addAuthPolicy({ path, allow })` controls who can access a route. The `allow` values are:
+
+- `'user'` — only authenticated Backstage users (safe — narrows to user callers only)
+- `'service'` — only service-to-service tokens (safe — narrows to backend callers only)
+- `'user-cookie'` — browser session cookie only (safe — narrows to browser callers)
+- `'unauthenticated'` — **DANGEROUS: removes all authentication, exposing the endpoint to anyone on the network**
+
+Using `allow: 'user'`, `allow: 'service'`, or `allow: 'user-cookie'` is fine — these narrow the auth scope while keeping the endpoint protected.
+
+### `allow: 'unauthenticated'` — use with extreme caution
+
+`allow: 'unauthenticated'` **bypasses Backstage's authentication system entirely** for that path. The endpoint becomes publicly accessible with no identity verification.
+
+**Do NOT use `allow: 'unauthenticated'` for normal plugin endpoints.** The only legitimate use cases are:
+
+- `/health` or `/readiness` endpoints consumed by infrastructure probes that cannot send auth tokens
+- Webhook receivers from external systems (GitHub, PagerDuty, etc.) that authenticate via their own mechanism (HMAC signature, shared secret) verified inside the handler
+- Public read-only endpoints explicitly required by the spec
+
+If none of these apply, **do not use `allow: 'unauthenticated'`**. Your routes are already protected.
 
 ```ts
+// ONLY for health checks or webhooks — never for normal data endpoints
 httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
 ```
 
-Allowed values: `'unauthenticated'` (anyone), `'user-cookie'` (browser session only), `'user'`, `'service'`.
+For sub-paths, use named parameters — NOT glob wildcards. `path-to-regexp` (used internally) rejects `/items/*`; use `/items/:id` instead.
 
 For request authentication and reading credentials inside a handler, see `references/auth.md` (`coreServices.httpAuth`).
 

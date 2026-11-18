@@ -11,6 +11,10 @@ description: Use when a Backstage backend plugin or module needs a core service 
 - User mentions any specific `coreServices.*` ref
 - Adding a new dep to a `register({ deps: {...} })` block
 
+## Defaults
+
+- **All HTTP routes are authenticated by default.** Normal plugin endpoints need no auth configuration — the frontend's `fetchApi` handles tokens automatically. Never use `addAuthPolicy({ allow: 'unauthenticated' })` for normal data endpoints; see `references/http-router.md` → Auth policies.
+
 ## Choose the right service
 
 | Need                                      | Service                                                                  | Reference                             |
