@@ -85,6 +85,39 @@ When invoked right after `creating-backstage-plugin` scaffolds:
 
 In all cases, ensure `src/index.ts` re-exports the module as default and `package.json` lists `@backstage/backend-plugin-api` plus the target plugin's library package (`@backstage/plugin-catalog-node`, `@backstage/plugin-scaffolder-node`, etc.) in `dependencies`.
 
+### Config schema (`config.d.ts`)
+
+**If the module reads from `app-config.yaml`, it MUST declare a config schema.**
+
+Place `config.d.ts` at the package root (alongside `package.json`, NOT in `src/`):
+
+```ts
+// config.d.ts
+export interface Config {
+  catalog?: {
+    myModuleConfig?: Array<{
+      /** Description of this field. */
+      someKey: string;
+      /** Optional field with a default. */
+      optionalKey?: string;
+    }>;
+  };
+}
+```
+
+Then wire it into `package.json` — **both entries are required**:
+
+```json
+{
+  "files": ["dist", "config.d.ts"],
+  "configSchema": "config.d.ts"
+}
+```
+
+- `configSchema` tells Backstage which file to read for config validation.
+- `config.d.ts` in `files` ensures it ships with the published package.
+- Missing either entry means adopters get no validation and may hit silent config failures.
+
 ## Tests
 
 Use `startTestBackend` with the module installed alongside (a real or mocked) target plugin:

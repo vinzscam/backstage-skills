@@ -112,6 +112,10 @@ If any directory is missing, stop and surface the error to the user.
 
 ### 5. Apply patterns post-scaffold
 
+<HARD-GATE>
+Do NOT write implementation code until Steps 5–7 are complete. Even if you already know the pattern from existing code in the repo, these steps enforce checklists (config schema, README, tests) that are easy to miss when writing by hand. "I already know how to write this" is not a reason to skip — knowing the pattern and following the post-scaffold checklist are different things.
+</HARD-GATE>
+
 For each pattern in the plan, invoke the corresponding pattern skill via the Skill tool. Pass the new plugin id and the directive that this is a post-scaffold invocation. Each pattern skill's references include a "Post-scaffold usage" section that names the file and insertion point.
 
 **Frontend templates** (`frontend-plugin`, `frontend-plugin-module`):
@@ -134,6 +138,8 @@ For each pattern in the plan, invoke the corresponding pattern skill via the Ski
 - `using-backstage-backend-services` — **always** invoke. Adds `coreServices.logger` and (for plugins) `coreServices.httpRouter` as default deps; surfaces additional services if intent suggests them (database for persistence, scheduler for periodic work, auth for cross-plugin calls, etc.).
 - `using-backstage-catalog` — invoke (backend mode) when intent involves catalog data.
 - `using-backstage-permissions` — invoke (backend mode) when intent describes authorizing actions ("only admins can…", "must have permission to…", "owner-only…"). Adds `coreServices.permissions` to deps and `permissions.authorize` checks in route handlers.
+
+**Config schema (backend — REQUIRED when reading app-config):** If the plugin or module reads from `app-config.yaml` via `coreServices.rootConfig`, you MUST create a `config.d.ts` at the package root declaring the config shape, and wire it into `package.json` with `"configSchema": "config.d.ts"` and by adding `"config.d.ts"` to the `"files"` array. Without it, adopters get no validation or type checking of their config, and any keys marked `@visibility frontend` are not exposed to the frontend. See `using-backstage-backend-services` → `references/logger-and-config.md` for the full pattern.
 
 **Specialist backend templates:**
 
@@ -193,6 +199,7 @@ Print a final summary:
 
 ## Common gotchas
 
+- **Never skip Steps 5–7.** The most common failure mode is jumping from `yarn new` straight to writing code because "I already know the pattern." Steps 5–7 are not about teaching you the pattern — they enforce a checklist (config schema, README, tests) that hand-written code routinely misses.
 - The id must be kebab-case. `yarn new` will reject `Foo` or `foo_bar`.
 - Don't run `yarn new` interactively — always pass `--select` and `--option pluginId=`. Both flags are required for non-interactive use.
 - If the repo isn't a Backstage repo (no `backstage.json` at root), surface that to the user before scaffolding.

@@ -57,6 +57,19 @@ The plugin's `package.json` should:
 - Depend on `@backstage/backend-plugin-api`
 - Depend on `@backstage/backend-defaults` only for tests / dev — implementations are wired by the host backend, not the plugin
 
+### Config schema (`config.d.ts`)
+
+**If the plugin reads from `app-config.yaml`, it MUST declare a config schema.** Without it, adopters get no validation or type checking of their config. See `using-backstage-backend-services` → `references/logger-and-config.md` for the full pattern; the short version:
+
+1. Create `config.d.ts` at the package root (NOT in `src/`) with a `Config` interface declaring your keys.
+2. Add both entries to `package.json`:
+   ```json
+   {
+     "files": ["dist", "config.d.ts"],
+     "configSchema": "config.d.ts"
+   }
+   ```
+
 ## Post-scaffold usage
 
 When invoked right after `creating-backstage-plugin` scaffolds a `backend-plugin`:
@@ -68,6 +81,7 @@ When invoked right after `creating-backstage-plugin` scaffolds a `backend-plugin
    - In `init`, mount a sample `/health` router.
 3. Confirm `plugins/<id>-backend/src/index.ts` re-exports the plugin as default.
 4. Confirm `@backstage/backend-plugin-api` is in `dependencies`. If catalog/auth/database deps are added, those packages aren't required — only the refs come from `@backstage/backend-plugin-api`.
+5. **If `coreServices.rootConfig` is in deps**, create `config.d.ts` and wire it into `package.json` (see Config schema section above).
 
 ## Tests
 
