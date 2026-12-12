@@ -55,26 +55,45 @@ Rules describe possible conditions a policy can apply. Each rule has a name, a p
 
 The two methods must agree: `apply(r, p) === true` for resource `r` if and only if `r` would be selected by `toQuery(p)`. Tests usually check both produce the same answer for the same data.
 
+First create a typed resource ref for the backend. It ties the resource type string to the in-memory resource shape and to the query shape your data layer accepts:
+
 ```ts
-// src/permissions/rules.ts
-import { makeCreatePermissionRule } from '@backstage/plugin-permission-node';
-import { z } from 'zod';
+// src/permissions/resourceRef.ts
+import { createPermissionResourceRef } from '@backstage/plugin-permission-node';
 import {
   INCIDENT_RESOURCE_TYPE,
   Incident,
 } from '@your/plugin-incidents-common';
 
 // `Incident` is the in-memory shape of a resource; `IncidentFilter` is the
-// shape your data layer accepts (Knex where-object, MongoDB query, etc.).
-const createRule = makeCreatePermissionRule<Incident, IncidentFilter>();
+// shape your data layer accepts (here, a Knex where-object).
+export type IncidentFilter = { ownerRef: string };
 
-export const isOwnerRule = createRule({
+export const incidentResourceRef = createPermissionResourceRef<
+  Incident,
+  IncidentFilter
+>().with({
+  pluginId: 'incidents',
+  resourceType: INCIDENT_RESOURCE_TYPE,
+});
+```
+
+Then define the rules against it:
+
+```ts
+// src/permissions/rules.ts
+import { createPermissionRule } from '@backstage/plugin-permission-node';
+import { z } from 'zod/v4';
+import { incidentResourceRef } from './resourceRef';
+
+export const isOwnerRule = createPermissionRule({
   name: 'IS_OWNER',
   description: 'Allow when the current user is the incident owner',
-  resourceType: INCIDENT_RESOURCE_TYPE,
+  resourceRef: incidentResourceRef,
 
   // The params the policy author passes when binding the rule.
   // For `IS_OWNER`, the policy says "use this rule with userRef = current user".
+  // Must be a JSON Schema-compatible Standard Schema such as Zod v4; Zod v3 is deprecated here.
   paramsSchema: z.object({
     userRef: z.string(),
   }),
@@ -105,9 +124,10 @@ import {
   coreServices,
 } from '@backstage/backend-plugin-api';
 import {
-  INCIDENT_RESOURCE_TYPE,
   incidentUpdatePermission,
+  incidentDeletePermission,
 } from '@your/plugin-incidents-common';
+import { incidentResourceRef } from './permissions/resourceRef';
 import { incidentRules } from './permissions/rules';
 
 export const incidentsPlugin = createBackendPlugin({
@@ -120,7 +140,7 @@ export const incidentsPlugin = createBackendPlugin({
       },
       async init({ permissionsRegistry /*, ... */ }) {
         permissionsRegistry.addResourceType({
-          resourceRef: INCIDENT_RESOURCE_TYPE,
+          resourceRef: incidentResourceRef,
           permissions: [incidentUpdatePermission, incidentDeletePermission],
           rules: Object.values(incidentRules),
           getResources: async resourceRefs => {
@@ -135,7 +155,7 @@ export const incidentsPlugin = createBackendPlugin({
 });
 ```
 
-The exact `addResourceType` shape is documented at `../backstage/packages/backend-plugin-api/src/services/definitions/PermissionsRegistryService.ts` — verify the field names (`resourceRef` vs `resourceType`, etc.) against the installed types in your project.
+The `addResourceType` options are defined in `@backstage/backend-plugin-api` (`PermissionsRegistryService`).
 
 ### Authorize per-resource in route handlers
 
@@ -167,7 +187,42 @@ router.patch('/incidents/:id', async (req, res) => {
 For endpoints that return a list, naive code calls `authorize` once per result — slow and chatty. Instead, use `authorizeConditional` to get the rule conditions back and translate them into a database filter:
 
 ```ts
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  PermissionCriteria,
+} from '@backstage/plugin-permission-common';
+import {
+  createConditionTransformer,
+  isAndCriteria,
+  isNotCriteria,
+  isOrCriteria,
+} from '@backstage/plugin-permission-node';
+import { Knex } from 'knex';
+import { incidentResourceRef, IncidentFilter } from './permissions/resourceRef';
+
+// Build once in init, after addResourceType:
+const transformConditions = createConditionTransformer(
+  permissionsRegistry.getPermissionRuleset(incidentResourceRef),
+);
+
+// Applies the allOf / anyOf / not tree of rule fragments to a Knex query.
+// Each branch runs inside its own grouped sub-query, so an anyOf never
+// leaks an OR into the surrounding conditions.
+function applyCriteria(
+  qb: Knex.QueryBuilder,
+  criteria: PermissionCriteria<IncidentFilter>,
+): void {
+  if (isAndCriteria(criteria)) {
+    criteria.allOf.forEach(c => qb.andWhere(sub => applyCriteria(sub, c)));
+  } else if (isOrCriteria(criteria)) {
+    criteria.anyOf.forEach(c => qb.orWhere(sub => applyCriteria(sub, c)));
+  } else if (isNotCriteria(criteria)) {
+    qb.whereNot(sub => applyCriteria(sub, criteria.not));
+  } else {
+    // A single rule's toQuery() result, here a Knex where-object.
+    qb.where(criteria);
+  }
+}
 
 router.get('/incidents', async (req, res) => {
   const credentials = await httpAuth.credentials(req, { allow: ['user'] });
@@ -190,23 +245,25 @@ router.get('/incidents', async (req, res) => {
   }
 
   // CONDITIONAL — translate the conditions into a Knex query
-  const filter = translateConditionsToKnex(decision.conditions, incidentRules);
-  const items = await db('incidents').where(filter).select('*');
+  const criteria = transformConditions(decision.conditions);
+  const items = await db('incidents')
+    .where(qb => applyCriteria(qb, criteria))
+    .select('*');
   res.json({ items });
 });
 ```
 
-`decision.conditions` describes which rules apply (with their parameters). Each rule's `toQuery(params)` produces a filter fragment; combine them with the framework helper `createConditionTransformer` (from `@backstage/plugin-permission-node`) instead of writing your own translator. Verify the helper name against `../backstage/plugins/permission-node/src/`.
+`decision.conditions` describes which rules apply (with their parameters). `createConditionTransformer` calls each rule's `toQuery(params)` and returns the same `allOf` / `anyOf` / `not` tree with your query fragments in it; `applyCriteria` turns that tree into Knex `where` clauses. Handle the whole tree: adopters' policies can combine rules, not just return a single one.
 
 ## Post-scaffold usage
 
 When invoked right after `creating-backstage-plugin` scaffolds a backend plugin AND intent describes per-resource access control ("only owner can edit", "users only see their team's items"):
 
 1. Add `resourceType: '<resource-type>'` to the relevant permission(s) in the `*-common` package.
-2. Create `plugins/<id>/src/permissions/rules.ts` with at least one rule scaffolded from the user's intent ("owner" → `IS_OWNER` rule querying an `ownerRef` column or annotation).
-3. Add `permissionsRegistry: coreServices.permissionsRegistry` to the plugin's deps and call `permissionsRegistry.addResourceType(...)` in `init`.
-4. In list handlers, switch from `authorize` to `authorizeConditional` and translate the decision into the data-layer filter.
-5. Add `@backstage/plugin-permission-node` (for `makeCreatePermissionRule`) to `dependencies`.
+2. Create `plugins/<id>/src/permissions/resourceRef.ts` with `createPermissionResourceRef`, and `plugins/<id>/src/permissions/rules.ts` with at least one rule scaffolded from the user's intent ("owner" → `IS_OWNER` rule querying an `ownerRef` column or annotation).
+3. Add `permissionsRegistry: coreServices.permissionsRegistry` to the plugin's deps and call `permissionsRegistry.addResourceType({ resourceRef, ... })` in `init`.
+4. In list handlers, switch from `authorize` to `authorizeConditional` and translate the decision with `createConditionTransformer(permissionsRegistry.getPermissionRuleset(resourceRef))`.
+5. Add `@backstage/plugin-permission-node` (for `createPermissionResourceRef`, `createPermissionRule` and `createConditionTransformer`) to `dependencies`.
 
 ## Tests
 
