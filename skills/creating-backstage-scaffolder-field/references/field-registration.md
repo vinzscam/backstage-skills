@@ -96,12 +96,12 @@ For a `frontend-plugin-module` template — the most common container for adopte
 Test the building blocks independently — each has its own test file (component test in `references/field-component.md`, validation test in `references/field-validation.md`, schema test in `references/field-schema.md`). The `createFormField` and `FormFieldBlueprint.make` calls themselves are declarative and don't need bespoke tests beyond a smoke test that the plugin loads without throwing:
 
 ```ts
-import { startTestApp } from '@backstage/frontend-test-utils';
+import { renderTestApp } from '@backstage/frontend-test-utils';
 import scaffolderFieldsAcme from './plugin';
 
-it('plugin registers without error', async () => {
-  await startTestApp({ features: [scaffolderFieldsAcme] });
+it('plugin registers without error', () => {
+  renderTestApp({ features: [scaffolderFieldsAcme] });
 });
 ```
 
-(Verify `startTestApp`'s exact API against `../backstage/packages/frontend-test-utils` — for full integration tests, the canonical path is to render the scaffolder template form with the field installed and assert end-to-end behavior, but that's heavier than most field changes warrant.)
+(For full integration tests, the canonical path is to render the scaffolder template form with the field installed and assert end-to-end behavior, but that's heavier than most field changes warrant.)
