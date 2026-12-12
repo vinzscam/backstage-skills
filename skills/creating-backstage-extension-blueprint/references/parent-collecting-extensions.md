@@ -156,7 +156,7 @@ When scaffolding a plugin that exposes a blueprint:
 Test the parent + blueprint pair by registering a contribution from inside a test app and asserting it renders:
 
 ```tsx
-import { startTestApp } from '@backstage/frontend-test-utils';
+import { renderTestApp } from '@backstage/frontend-test-utils';
 import metricsPlugin from '../plugin';
 import { MetricsPanelBlueprint } from '../blueprints/MetricsPanelBlueprint';
 
@@ -176,9 +176,10 @@ it('renders panels in sortKey order', async () => {
     },
   });
 
-  const { findByText, getAllByText } = await startTestApp({
+  const { findByText, getAllByText } = renderTestApp({
     features: [metricsPlugin],
     extensions: [lowPriority, highPriority],
+    initialRouteEntries: ['/metrics'],
   });
 
   await findByText('High');

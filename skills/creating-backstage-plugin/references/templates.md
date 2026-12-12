@@ -1,18 +1,19 @@
 # `yarn new` templates
 
-The Backstage CLI exposes 9 templates via `yarn new --select <template>`. Pick the one matching the user's intent.
+The Backstage CLI exposes these templates via `yarn new --select <template>` (plus a few more, such as `catalog-processor-module`, `permission-policy-module` and `search-collator-module`; run `yarn new` to list them). Pick the one matching the user's intent.
 
-| Template                    | When to use                                                                                             | Output                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `frontend-plugin`           | Standalone frontend page or feature with its own route.                                                 | `plugins/<id>` with React components, routable.                    |
-| `frontend-plugin-module`    | Frontend extension that augments another frontend plugin (e.g. adds a card to the catalog entity page). | `plugins/<id>-module-<host>` — registers extensions, no own route. |
-| `backend-plugin`            | Standalone backend plugin with its own HTTP routes.                                                     | `plugins/<id>-backend` with router, services.                      |
-| `backend-plugin-module`     | Backend extension that adds capabilities to another backend plugin (e.g. an additional auth provider).  | `plugins/<id>-backend-module-<host>`.                              |
-| `plugin-web-library`        | Reusable React library shared between plugins (no plugin metadata, no route).                           | `plugins/<id>` exporting components.                               |
-| `plugin-node-library`       | Reusable Node.js library shared between backend plugins.                                                | `plugins/<id>-node` exporting utilities.                           |
-| `plugin-common-library`     | Library of types/constants shared between frontend and backend plugins.                                 | `plugins/<id>-common`.                                             |
-| `catalog-provider-module`   | Backend module that ingests entities into the catalog from an external source (e.g. Azure DevOps).      | `plugins/catalog-backend-module-<source>`.                         |
-| `scaffolder-backend-module` | Backend module exposing custom scaffolder template actions (e.g. a new `publish:my-target` action).     | `plugins/scaffolder-backend-module-<id>`.                          |
+| Template                            | When to use                                                                                             | Output                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `frontend-plugin`                   | Standalone frontend page or feature with its own route.                                                 | `plugins/<pluginId>` with React components, routable.                                                        |
+| `frontend-plugin-module`            | Frontend extension that augments another frontend plugin (e.g. adds a card to the catalog entity page). | `plugins/<pluginId>-module-<moduleId>` (`pluginId` is the host plugin) — registers extensions, no own route. |
+| `backend-plugin`                    | Standalone backend plugin with its own HTTP routes.                                                     | `plugins/<pluginId>-backend` with router, services.                                                          |
+| `backend-plugin-module`             | Backend extension that adds capabilities to another backend plugin (e.g. an additional auth provider).  | `plugins/<pluginId>-backend-module-<moduleId>` (`pluginId` is the host plugin).                              |
+| `plugin-web-library`                | Reusable React library shared between plugins (no plugin metadata, no route).                           | `plugins/<pluginId>-react` exporting components.                                                             |
+| `plugin-node-library`               | Reusable Node.js library shared between backend plugins.                                                | `plugins/<pluginId>-node` exporting utilities.                                                               |
+| `plugin-common-library`             | Library of types/constants shared between frontend and backend plugins.                                 | `plugins/<pluginId>-common`.                                                                                 |
+| `catalog-provider-module`           | Backend module that ingests entities into the catalog from an external source (e.g. Azure DevOps).      | `plugins/catalog-backend-module-<moduleId>` (`pluginId` is fixed to `catalog`).                              |
+| `scaffolder-backend-module`         | Backend module exposing custom scaffolder template actions (e.g. a new `publish:my-target` action).     | `plugins/scaffolder-backend-module-<moduleId>` (`pluginId` is fixed to `scaffolder`).                        |
+| `scaffolder-field-extension-module` | Frontend module adding a custom scaffolder form field.                                                  | `plugins/scaffolder-module-<moduleId>` (`pluginId` is fixed to `scaffolder`).                                |
 
 ## Selection rules (in order)
 

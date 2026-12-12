@@ -92,15 +92,23 @@ yarn new --select backend-plugin-module --option pluginId=catalog --option modul
 
 This produces `plugins/catalog-backend-module-my-processor`.
 
+**Specialist module templates** (`catalog-provider-module`, `scaffolder-backend-module`, `scaffolder-field-extension-module`) fix `pluginId` themselves, so pass only `moduleId`:
+
+```bash
+yarn new --select catalog-provider-module --option moduleId=<source>      # plugins/catalog-backend-module-<source>
+yarn new --select scaffolder-backend-module --option moduleId=<id>        # plugins/scaffolder-backend-module-<id>
+yarn new --select scaffolder-field-extension-module --option moduleId=<id> # plugins/scaffolder-module-<id>
+```
+
 **Connected plugin set case** — run three commands, in order (`-common` first so the others can depend on it):
 
 ```bash
-yarn new --select plugin-common-library --option pluginId=<id>-common
+yarn new --select plugin-common-library --option pluginId=<id>
 yarn new --select backend-plugin --option pluginId=<id>
 yarn new --select frontend-plugin --option pluginId=<id>
 ```
 
-Note: `yarn new --select backend-plugin --option pluginId=<id>` produces `plugins/<id>-backend` (the `-backend` suffix is added by the template). The frontend produces `plugins/<id>`. The common produces `plugins/<id>-common`.
+Note: `yarn new --select backend-plugin --option pluginId=<id>` produces `plugins/<id>-backend` (the `-backend` suffix is added by the template). The frontend produces `plugins/<id>`. `yarn new --select plugin-common-library --option pluginId=<id>` produces `plugins/<id>-common` (the `-common` suffix is added by the template; don't pass `<id>-common` or you get `<id>-common-common`).
 
 After each `yarn new`, verify the directory:
 

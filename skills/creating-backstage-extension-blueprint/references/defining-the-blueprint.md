@@ -166,7 +166,7 @@ When invoked right after `creating-backstage-plugin` scaffolds a `frontend-plugi
 Blueprints are mostly type-level — the runtime behavior is exercised when the factory runs at app build time. Practical tests:
 
 ```tsx
-import { startTestApp } from '@backstage/frontend-test-utils';
+import { renderTestApp } from '@backstage/frontend-test-utils';
 import { MetricsPanelBlueprint } from './MetricsPanelBlueprint';
 import metricsPlugin from '../plugin';
 
@@ -179,13 +179,14 @@ it('a contribution registers and is reachable', async () => {
     },
   });
 
-  const { findByText } = await startTestApp({
+  const { findByText } = renderTestApp({
     features: [metricsPlugin],
     extensions: [myPanel],
+    initialRouteEntries: ['/metrics'],
   });
 
   expect(await findByText('CPU panel')).toBeInTheDocument();
 });
 ```
 
-Verify `startTestApp`'s exact API against `../backstage/packages/frontend-test-utils/`. For most blueprint correctness, type checking + a single happy-path integration test is sufficient — the framework owns most of the wiring logic.
+For most blueprint correctness, type checking + a single happy-path integration test is sufficient — the framework owns most of the wiring logic.
