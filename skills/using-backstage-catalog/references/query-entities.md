@@ -102,6 +102,46 @@ Key points:
 - Filters and fields are identical — `filter` is AND within an object, OR across an array; `fields` is optional and used to trim the payload.
 - For very large result sets, use `queryEntities` (cursor-based pagination) instead of `getEntities`.
 
+### Paginating with `queryEntities`
+
+For large result sets, page through them with `queryEntities` instead of loading everything with `getEntities`. The first call takes the filter and ordering; follow-up calls pass the `cursor` from `pageInfo.nextCursor`, which carries them. `fields` and `limit` are not part of the cursor, so send them on every call. The response is `{ items, totalItems, pageInfo }`, and `pageInfo.nextCursor` is undefined on the last page.
+
+A route that lists services page by page for the requesting user. It needs `httpRouter: coreServices.httpRouter` and `httpAuth: coreServices.httpAuth` in deps, and the router is mounted with `httpRouter.use(router)`:
+
+```ts
+import { InputError } from '@backstage/errors';
+import Router from 'express-promise-router';
+
+const router = Router();
+
+router.get('/services', async (req, res) => {
+  const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+  const { cursor } = req.query;
+  if (cursor !== undefined && typeof cursor !== 'string') {
+    throw new InputError('cursor must be a string');
+  }
+
+  const page = { fields: ['metadata.name', 'spec.owner'], limit: 50 };
+  const { items, pageInfo } = await catalog.queryEntities(
+    cursor
+      ? { ...page, cursor }
+      : {
+          ...page,
+          filter: { kind: 'Component', 'spec.type': 'service' },
+          orderFields: { field: 'metadata.name', order: 'asc' },
+        },
+    { credentials },
+  );
+
+  res.json({
+    items: items.map(e => ({ name: e.metadata.name, owner: e.spec?.owner })),
+    nextCursor: pageInfo.nextCursor,
+  });
+});
+
+httpRouter.use(router);
+```
+
 ## Post-scaffold usage — Frontend
 
 When invoked right after `creating-backstage-plugin` scaffolds a `frontend-plugin`:

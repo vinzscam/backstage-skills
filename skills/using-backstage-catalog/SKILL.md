@@ -1,6 +1,6 @@
 ---
 name: using-backstage-catalog
-description: Use when a Backstage plugin needs to interact with the catalog — fetching one entity by ref, querying entities with filters, or registering/unregistering catalog locations. Triggers on imports of catalogApiRef from @backstage/plugin-catalog-react, or @backstage/catalog-client in backend code.
+description: Use when a Backstage plugin needs to interact with the catalog — fetching one entity by ref or querying entities with filters. Triggers on imports of catalogApiRef from @backstage/plugin-catalog-react, or @backstage/catalog-client in backend code.
 ---
 
 # Backstage Catalog Patterns
@@ -9,8 +9,9 @@ description: Use when a Backstage plugin needs to interact with the catalog — 
 
 - Plugin needs to fetch a specific entity by its ref (e.g. a Group, Component, or User)
 - Plugin needs to query entities with filters (e.g. all Components owned by a team, all Groups of a given type)
-- Plugin needs to register a new catalog location, refresh an entity, or unregister one programmatically
 - This applies to both frontend and backend code; the entry points differ but the operations are the same
+
+To get entities into the catalog from an external source, write an entity provider instead; see the `creating-backstage-catalog-provider` skill.
 
 ## Choose the right pattern
 
@@ -20,7 +21,6 @@ description: Use when a Backstage plugin needs to interact with the catalog — 
 | ------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------ |
 | Fetch one entity by ref                    | `useApi(catalogApiRef).getEntityByRef(ref)`                                  | references/fetch-by-ref.md (Frontend section)    |
 | Query entities with filters                | `useApi(catalogApiRef).getEntities({ filter })`                              | references/query-entities.md (Frontend section)  |
-| Register / refresh / unregister a location | `useApi(catalogApiRef).addLocation` / `refreshEntity` / `removeLocationById` | references/register-entity.md (Frontend section) |
 
 ### Backend (in a backend plugin or module)
 
@@ -28,7 +28,7 @@ description: Use when a Backstage plugin needs to interact with the catalog — 
 | ------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | Fetch one entity by ref                    | `catalog.getEntityByRef(ref, { credentials })` via `catalogServiceRef`                 | references/fetch-by-ref.md (Backend section)    |
 | Query entities with filters                | `catalog.getEntities({ filter }, { credentials })` via `catalogServiceRef`             | references/query-entities.md (Backend section)  |
-| Register / refresh / unregister a location | `catalog.addLocation` / `refreshEntity` / `removeLocationById` via `catalogServiceRef` | references/register-entity.md (Backend section) |
+| Page through large result sets             | `catalog.queryEntities({ filter, limit }, { credentials })`, then `{ cursor }`         | references/query-entities.md (Backend section)  |
 
 ## Two invocation modes
 

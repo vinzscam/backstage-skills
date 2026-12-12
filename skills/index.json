@@ -63,12 +63,11 @@
     },
     {
       "name": "using-backstage-catalog",
-      "description": "Use when a Backstage plugin needs to interact with the catalog — fetching one entity by ref, querying entities with filters, or registering/unregistering catalog locations. Triggers on imports of catalogApiRef from @backstage/plugin-catalog-react, or @backstage/catalog-client in backend code.",
+      "description": "Use when a Backstage plugin needs to interact with the catalog — fetching one entity by ref or querying entities with filters. Triggers on imports of catalogApiRef from @backstage/plugin-catalog-react, or @backstage/catalog-client in backend code.",
       "files": [
         "SKILL.md",
         "references/fetch-by-ref.md",
-        "references/query-entities.md",
-        "references/register-entity.md"
+        "references/query-entities.md"
       ]
     },
     {
