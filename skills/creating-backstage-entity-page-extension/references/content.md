@@ -56,7 +56,7 @@ export const incidentsContent = EntityContentBlueprint.make({
     title: 'Incidents',
     loader: () =>
       import('./components/IncidentsContent').then(m => <m.IncidentsContent />),
-    filter: 'kind:component',
+    filter: { kind: 'component' },
   },
 });
 ```
@@ -66,8 +66,8 @@ Key params:
 - **`path`** — required. Mounted under the entity URL: `/catalog/<namespace>/<kind>/<name>/incidents`.
 - **`title`** — required. Shown in the tab strip.
 - **`loader`** — required. Same `() => Promise<JSX.Element>` form as cards. Use a dynamic import for code-splitting.
-- **`filter`** — strongly recommended. Same syntax as cards (string / `FilterPredicate` / function). Without it, the tab appears on every entity kind.
-- **`group`** (optional) — string label to group multiple tabs under a parent menu in the tab strip. Default groups exist for common categories. Pass `false` to opt out of grouping.
+- **`filter`** — strongly recommended. Same syntax as cards (predicate object or function). Without it, the tab appears on every entity kind.
+- **`group`** (optional) — string label to group multiple tabs under a parent menu in the tab strip. Default groups exist for common categories. To opt out of grouping, adopters set `group: false` in app-config; the `params.group` type only accepts a string.
 - **`icon`** (optional) — string name from BUI's icon set, or a `ReactElement`. Shown next to the title.
 - **`routeRef`** (optional) — bind this tab to a route ref so other plugins can link directly to it. Required if your plugin's `routes` map declares an external link to this tab.
 

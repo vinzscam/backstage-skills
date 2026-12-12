@@ -65,7 +65,10 @@ export const jiraProjectCard = EntityCardBlueprint.make({
   params: {
     loader: () =>
       import('./components/JiraProjectCard').then(m => <m.JiraProjectCard />),
-    filter: 'kind:component,metadata.annotations.acme.com/jira-project',
+    filter: {
+      kind: 'component',
+      'metadata.annotations.acme.com/jira-project': { $exists: true },
+    },
   },
 });
 ```
@@ -73,8 +76,8 @@ export const jiraProjectCard = EntityCardBlueprint.make({
 Key params:
 
 - **`loader`** — required. `() => Promise<JSX.Element>` for code-splitting. Always use the dynamic import form.
-- **`filter`** — strongly recommended. Without it, the card renders on every entity kind. The string form here means "kind=Component AND has the `acme.com/jira-project` annotation."
-- **`type`** (optional) — the card's category. The catalog entity page groups cards by type (`'about'`, `'links'`, etc.). Verify the available enum values against `../backstage/plugins/catalog-react/src/alpha/blueprints/extensionData.ts`. Most cards omit this.
+- **`filter`** — strongly recommended. Without it, the card renders on every entity kind. This predicate means "kind=Component AND has the `acme.com/jira-project` annotation."
+- **`type`** (optional) — the card's category. The catalog entity page lays out cards by type: `'info'` (summary cards like About) or `'content'`. Most cards omit this.
 
 ### Wiring into the plugin
 
@@ -91,23 +94,26 @@ export default createFrontendPlugin({
 
 For a module that exposes multiple cards, list them all in `extensions`.
 
-### Filter expressions in detail
+### Filter predicates in detail
 
 ```ts
 // All Components
-filter: 'kind:component';
+filter: { kind: 'component' }
 
 // Components of type 'service'
-filter: 'kind:component,spec.type:service';
+filter: { kind: 'component', 'spec.type': 'service' }
 
 // Any entity that has a specific annotation (regardless of kind)
-filter: 'metadata.annotations.acme.com/jira-project';
+filter: { 'metadata.annotations.acme.com/jira-project': { $exists: true } }
 
 // Either Components OR APIs
-filter: 'kind:component | kind:api';
+filter: { kind: { $in: ['component', 'api'] } }
+
+// Everything except Users and Groups
+filter: { $not: { kind: { $in: ['user', 'group'] } } }
 ```
 
-The exact syntax (separators, escapes, supported keys) is in `../backstage/packages/filter-predicates/src/` — verify when something doesn't behave as expected. For complex logic, prefer a function predicate over a stringly-typed expression.
+The predicate types come from `@backstage/filter-predicates`. For logic a predicate can't express, pass a function `(entity: Entity) => boolean` instead.
 
 ## Post-scaffold usage
 

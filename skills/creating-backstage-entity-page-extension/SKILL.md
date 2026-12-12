@@ -33,13 +33,14 @@ Both blueprints come from `@backstage/plugin-catalog-react/alpha`. They share:
 
 ## Entity filtering
 
-The `filter` parameter on both blueprints decides which entities the extension applies to. Three accepted forms:
+The `filter` parameter on both blueprints decides which entities the extension applies to. Two forms:
 
-1. **String** (most common): `'kind:component'`, `'kind:component,spec.type:service'`, `'metadata.annotations.acme.com/jira-project'`. Comma-separated for AND, multiple forms for the same key are OR.
-2. **`FilterPredicate`** (structured): a Zod-validated object form for richer logic. Verify exact shape against `../backstage/packages/filter-predicates/src/`.
-3. **Function**: `(entity: Entity) => boolean` — full programmatic control. Use sparingly — string filters compose better with the upstream config-override system.
+1. **Entity predicate object** (default): `{ kind: 'component' }`, `{ kind: 'component', 'spec.type': 'service' }`, `{ 'metadata.annotations.acme.com/jira-project': { $exists: true } }`. Keys are dot paths into the entity; multiple keys are AND. Combine with `$all`, `$any`, `$not`, and match values with `$exists`, `$in`, `$hasPrefix`, `$contains`. Adopters can override it from app-config with the same object form.
+2. **Function**: `(entity: Entity) => boolean` for logic a predicate can't express. Adopters can't override it from config.
 
-If `filter` is omitted, the extension appears for all entity kinds. Almost always wrong — set a filter even if it's just `'kind:component'`.
+String filters (`'kind:component'`) still work but log a deprecation warning. Don't use them.
+
+If `filter` is omitted, the extension appears for all entity kinds. Almost always wrong — set a filter even if it's just `{ kind: 'component' }`.
 
 ## Common gotchas
 
@@ -48,4 +49,4 @@ If `filter` is omitted, the extension appears for all entity kinds. Almost alway
 - `useEntity` only works inside a component rendered by one of these blueprints — calling it outside the catalog entity context throws.
 - The `loader: () => Promise<JSX.Element>` form is required for code-splitting. Don't pass a synchronous component import — use `() => import('./MyCard').then(m => <m.MyCard />)`.
 - For entity-specific data fetching, combine `useEntity` with the data-hook convention from `using-backstage-frontend-system` (a hook wrapping `useAsync` around `fetchApi.fetch`). Pass `entity.metadata.name` or an annotation as the cache key.
-- The host app's catalog plugin owns the route `entity-content:catalog/overview` (where cards attach) and `page:catalog/entity` (where content tabs attach). Your module installs into the same backend as the catalog plugin — adopters install via `backend.add(...)` and `app.installPlugin(...)`; nothing else is needed.
+- The host app's catalog plugin owns the route `entity-content:catalog/overview` (where cards attach) and `page:catalog/entity` (where content tabs attach). Your module is a frontend feature: adopters add the package to `packages/app` dependencies (picked up by feature discovery) or pass it to `createApp({ features: [...] })`. Nothing goes in the backend.
